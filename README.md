@@ -1,8 +1,6 @@
 # Araç Plaka Ön İşleme
 
-Dijital Görüntü Çözümleme dersi için hazırlanmış bir ön işleme boru hattıdır. Sentetik araç ön görünümünden plaka bölgesi ayrılır; renk dönüşümü, gürültü temizleme, eşikleme, morfoloji ve kenar bulma adımlarıyla karakterler okunabilir hâle getirilir.
-
-Kaynak görüntü `images/arac_plaka.jpg` dosyasıdır. Plaka metni `34 ABC 123` olarak üretilmiştir.
+Dijital Görüntü Çözümleme dersi için araç görüntüsünden plaka bölgesini ayıran ve karakterleri öne çıkaran bir ön işleme akışıdır. Görüntü `images/araba.jpg` dosyasından okunur. Bu dosya yoksa `images/` klasöründeki ilk `.jpg`, `.jpeg` veya `.png` kullanılır.
 
 ## Teknolojiler
 
@@ -19,9 +17,9 @@ Kaynak görüntü `images/arac_plaka.jpg` dosyasıdır. Plaka metni `34 ABC 123`
 ├── images/
 │   └── arac_plaka.jpg
 ├── outputs/
-│   ├── 01_temel_donusumler.png
-│   ├── 02_filtre_ve_kenar.png
-│   └── 03_morfoloji_ve_ozet.png
+│   ├── plaka_roi.png
+│   ├── plaka_temiz.png
+│   └── plaka_final.png
 ├── 01_temel_donusumler.ipynb
 ├── 02_filtre_ve_kenar.ipynb
 ├── 03_morfoloji_ve_ozet.ipynb
@@ -31,17 +29,17 @@ Kaynak görüntü `images/arac_plaka.jpg` dosyasıdır. Plaka metni `34 ABC 123`
 
 ## Aşamalar
 
-### 1. Temel dönüşümler
+### 1. Temel dönüşümler ve plaka bulma
 
-`01_temel_donusumler.ipynb` görüntüyü okur, BGR sırasını RGB'ye çevirir ve matris boyutu, kanal sayısı ile piksel tipini yazdırır. Gri tonlama ve HSV dönüşümünden sonra NumPy dilimleme ile yatay ters çevirme, OpenCV ile dikey ters çevirme ve 90° döndürme uygulanır. Plaka, `rgb[436:550, 258:702]` dilimiyle kırpılır.
+`01_temel_donusumler.ipynb` araç görüntüsünü okur. BGR görüntü RGB, gri ve HSV uzaylarına çevrilir ve yan yana gösterilir. Plaka, bilateral filtre, Canny kenarları, konturlar ve dört köşeli dikdörtgen yaklaşımıyla aranır. En-boy oranı 3.0 ile 6.0 arasında olan aday seçilir ve yeşil dikdörtgenle işaretlenir. Kırpılan plaka `outputs/plaka_roi.png` dosyasına yazılır. Kontur bulunamazsa orta-alt bölge yedek ROI olarak kırpılır.
 
 ### 2. Filtre ve kenar
 
-`02_filtre_ve_kenar.ipynb` aynı plakayı `(400, 100)` boyutuna getirip gri tona çevirir. Tuz-biber gürültüsü eklenir; Gaussian bulanıklaştırma lekeleri bırakırken median filtre uç pikselleri temizler. Histogram eşitleme, Otsu eşikleme ve Canny kenar bulma ile karakter sınırları çıkarılır.
+`02_filtre_ve_kenar.ipynb` kırpılmış plakayı okur. Tuz-biber gürültüsü eklenir; Gaussian ve median filtre sonuçları karşılaştırılır. Median çıktısına Otsu eşikleme ve Canny kenar tespiti uygulanır. İkili plaka `outputs/plaka_temiz.png` olarak kaydedilir.
 
 ### 3. Morfoloji ve özet
 
-`03_morfoloji_ve_ozet.ipynb` median filtre ve ters Otsu eşikleme ile siyah zemin üzerinde beyaz karakter üretir. `3×3` yapısal elemanla erozyon ince artıkları siler, genişletme kopuk çizgileri birleştirir. Son figür, hattın altı durağını yan yana toplar: orijinal araç, plaka bölgesi, median filtre, Otsu, morfolojik genişletme ve Canny kenar.
+`03_morfoloji_ve_ozet.ipynb` ikili plakayı okur. Erozyon kenar parazitlerini siler, genişletme harf hatlarını onarır. Sonuç `outputs/plaka_final.png` dosyasına yazılır. Ham plaka, eşiklenmiş plaka ve final plaka aynı figürde gösterilir.
 
 ## Kurulum ve çalıştırma
 
@@ -50,12 +48,12 @@ pip install -r requirements.txt
 python -m notebook
 ```
 
-Notebook'lar yukarıdaki sırayla açılır. Her biri `images/arac_plaka.jpg` dosyasını okur ve karşılaştırma figürünü `outputs/` klasörüne kaydeder.
+Notebook'lar sırayla çalıştırılır: önce plaka kırpılır, sonra filtre uygulanır, en son morfoloji yapılır.
 
-## Karşılaştırma grafikleri
+## Sonuçlar
 
-![Temel Dönüşümler](outputs/01_temel_donusumler.png)
+![Plaka ROI](outputs/plaka_roi.png)
 
-![Filtre ve Kenar](outputs/02_filtre_ve_kenar.png)
+![Temiz plaka](outputs/plaka_temiz.png)
 
-![Morfoloji ve Özet](outputs/03_morfoloji_ve_ozet.png)
+![Final plaka](outputs/plaka_final.png)
